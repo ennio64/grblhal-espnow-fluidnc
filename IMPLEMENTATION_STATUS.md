@@ -90,3 +90,10 @@ Aggiornamenti RC2:
 La suite esegue compile-check del trasporto ESP-IDF 4.3 e 5.3, del backend crypto Mbed TLS 2.x e 3.x e del plugin target; esegue inoltre tutti i test host precedenti (handshake simulato, NVS v3, frammentazione, replay, peer lifecycle e stream bridge).
 
 Gli stub verificano compatibilità delle firme e compilazione C, non sostituiscono gli header/toolchain originali. Restano da eseguire localmente `idf.py build` con ESP-IDF 5.3, flash e test radio con FluidDial; per la retrocompatibilità, anche la build con ESP-IDF 4.3 rimane raccomandata.
+
+## Compilazione verificata su ESP-IDF v4.4.5
+- Toolchain: `xtensa-esp32-elf` (`esp-2021r2-patch5-8.4.0`), `grblHAL/ESP32` con `ESPNOW_FLUIDNC_ENABLE=1`
+- Registrazione standard in `grbl/plugins_init.h` (`espnow_fluidnc_init`, simbolo forte `T` in `grbl.elf`; `my_plugin_init` rimasto `W` di `grbl/my_plugin.c`)
+- Dimensione binario generato (`build/grbl.bin`): `0x6e290` byte (`0x191d70` byte liberi su partizione app `0x200000`)
+- Correzioni incluse nei sorgenti: `#include "nvs_flash.h"`, variabile `efn_nvs_handle`, `#include "mbedtls/md.h"`, `#include "mbedtls/ecdh.h"`, `mbedtls_md_hmac` per Mbed TLS 2.x
+- Ancora da eseguire su hardware fisico: flash su ESP32 con `WIFI_ENABLE` attivo e prova radio end-to-end con FluidDial (`$espnow/pair`, riconnessione dopo riavvio da NVS `espnow`, `$espnow/unpair`)
