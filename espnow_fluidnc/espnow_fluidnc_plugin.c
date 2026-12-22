@@ -145,11 +145,6 @@ void espnow_fluidnc_init(void)
     initialized = true;
 }
 
-void my_plugin_init(void)
-{
-    espnow_fluidnc_init();
-}
-
 #if defined(ESPNOW_FLUIDNC_ENABLE) && ESPNOW_FLUIDNC_ENABLE
 void espnow_fluidnc_plugin_autoinit(void)
 {
