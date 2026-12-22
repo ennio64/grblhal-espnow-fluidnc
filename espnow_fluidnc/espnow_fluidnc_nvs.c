@@ -1,0 +1,15 @@
+#include "espnow_fluidnc_nvs.h"
+#include "espnow_fluidnc_crypto.h"
+#include <string.h>
+#define STORE_MAX 8u
+#define STORE_BLOB_SIZE (4u+STORE_MAX*22u)
+static const uint8_t auth_label[]="fluidnc-espnow-pairing-store-auth-v1";
+static const uint8_t wrap_label[]="fluidnc-espnow-pairing-store-wrap-v1";
+typedef struct {uint8_t version,count,reserved[2];struct{uint8_t mac[6],lmk[16];} rec[8];} stored_t;
+_Static_assert(sizeof(stored_t)==180,"FluidNC v3 blob ABI");
+static bool mac_pad(const uint8_t secret[32],const uint8_t mac[6],uint8_t pad[16]){uint8_t b[sizeof(wrap_label)-1+6],h[32];memcpy(b,wrap_label,sizeof(wrap_label)-1);memcpy(b+sizeof(wrap_label)-1,mac,6);bool ok=efn_hmac256(secret,32,b,sizeof(b),h);if(ok)memcpy(pad,h,16);efn_zero(b,sizeof(b));efn_zero(h,sizeof(h));return ok;}
+static bool crypt_lmk(const uint8_t s[32],const uint8_t mac[6],uint8_t lmk[16]){uint8_t p[16];bool ok=mac_pad(s,mac,p);if(ok)for(size_t i=0;i<16;i++)lmk[i]^=p[i];efn_zero(p,sizeof(p));return ok;}
+static bool make_tag(const uint8_t s[32],const stored_t*b,uint8_t tag[16]){uint8_t buf[sizeof(auth_label)-1+sizeof(*b)],h[32];memcpy(buf,auth_label,sizeof(auth_label)-1);memcpy(buf+sizeof(auth_label)-1,b,sizeof(*b));bool ok=efn_hmac256(s,32,buf,sizeof(buf),h);if(ok)memcpy(tag,h,16);efn_zero(buf,sizeof(buf));efn_zero(h,sizeof(h));return ok;}
+bool efn_nvs_save(const efn_blob_store_t*io,const efn_peer_t*p,size_t count,const uint8_t secret[32]){if(!io||!io->set||!io->commit||!p||!secret||count>8)return false;stored_t b;uint8_t tag[16];memset(&b,0,sizeof(b));b.version=3;b.count=(uint8_t)count;for(size_t i=0;i<count;i++){memcpy(b.rec[i].mac,p[i].mac,6);memcpy(b.rec[i].lmk,p[i].lmk,16);if(!crypt_lmk(secret,b.rec[i].mac,b.rec[i].lmk)){efn_zero(&b,sizeof(b));return false;}}bool ok=make_tag(secret,&b,tag)&&io->set(io->ctx,"secret",secret,32)&&io->set(io->ctx,"pairs",&b,sizeof(b))&&io->set(io->ctx,"pairs_tag",tag,16)&&io->commit(io->ctx);efn_zero(&b,sizeof(b));efn_zero(tag,sizeof(tag));return ok;}
+size_t efn_nvs_load(const efn_blob_store_t*io,efn_peer_t*out,size_t max,uint8_t secret[32]){if(!io||!io->get||!out||!secret)return 0;stored_t b;uint8_t tag[16],expected[16];size_t n=32,tn=16,bn=sizeof(b);memset(&b,0,sizeof(b));if(!io->get(io->ctx,"secret",secret,&n)||n!=32||!io->get(io->ctx,"pairs",&b,&bn)||bn!=sizeof(b)||!io->get(io->ctx,"pairs_tag",tag,&tn)||tn!=16||b.version!=3||b.count>8||!make_tag(secret,&b,expected)||!efn_ct_equal(tag,expected,16)){efn_zero(&b,sizeof(b));efn_zero(tag,16);efn_zero(expected,16);efn_zero(secret,32);return 0;}size_t count=b.count<max?b.count:max;for(size_t i=0;i<count;i++){memcpy(out[i].mac,b.rec[i].mac,6);memcpy(out[i].lmk,b.rec[i].lmk,16);if(!crypt_lmk(secret,out[i].mac,out[i].lmk)){efn_zero(out,count*sizeof(*out));count=0;break;}}efn_zero(&b,sizeof(b));efn_zero(tag,16);efn_zero(expected,16);return count;}
+bool efn_nvs_delete(const efn_blob_store_t*io,const uint8_t secret[32]){(void)secret;if(!io||!io->set||!io->commit)return false;uint8_t z[32]={0};bool ok=io->set(io->ctx,"pairs",z,0)&&io->set(io->ctx,"pairs_tag",z,0)&&io->set(io->ctx,"secret",z,0)&&io->commit(io->ctx);return ok;}

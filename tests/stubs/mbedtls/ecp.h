@@ -1,0 +1,9 @@
+#ifndef MBEDTLS_ECP_H
+#define MBEDTLS_ECP_H
+#include <stddef.h>
+#include <stdint.h>
+typedef struct{int x;}mbedtls_ecp_group;typedef struct{int x;}mbedtls_mpi;typedef struct{int x;}mbedtls_ecp_point;
+#define MBEDTLS_ECP_DP_SECP256R1 1
+#define MBEDTLS_ECP_PF_UNCOMPRESSED 0
+static inline void mbedtls_ecp_group_init(mbedtls_ecp_group*p){(void)p;}static inline void mbedtls_mpi_init(mbedtls_mpi*p){(void)p;}static inline void mbedtls_ecp_point_init(mbedtls_ecp_point*p){(void)p;}static inline int mbedtls_ecp_group_load(mbedtls_ecp_group*p,int x){(void)p;(void)x;return 0;}static inline int mbedtls_ecp_gen_keypair(mbedtls_ecp_group*g,mbedtls_mpi*d,mbedtls_ecp_point*q,int(*f)(void*,unsigned char*,size_t),void*p){(void)g;(void)d;(void)q;(void)f;(void)p;return 0;}static inline int mbedtls_mpi_write_binary(const mbedtls_mpi*d,unsigned char*p,size_t n){(void)d;(void)p;(void)n;return 0;}static inline int mbedtls_ecp_point_write_binary(const mbedtls_ecp_group*g,const mbedtls_ecp_point*q,int f,size_t*n,unsigned char*p,size_t z){(void)g;(void)q;(void)f;(void)p;(void)z;*n=65;return 0;}static inline int mbedtls_ecdh_compute_shared(const mbedtls_ecp_group*g,mbedtls_mpi*z,const mbedtls_ecp_point*q,const mbedtls_mpi*d,int(*f)(void*,unsigned char*,size_t),void*p){(void)g;(void)z;(void)q;(void)d;(void)f;(void)p;return 0;}static inline void mbedtls_ecp_point_free(mbedtls_ecp_point*p){(void)p;}static inline void mbedtls_mpi_free(mbedtls_mpi*p){(void)p;}static inline void mbedtls_ecp_group_free(mbedtls_ecp_group*p){(void)p;}static inline int mbedtls_mpi_read_binary(mbedtls_mpi*d,const unsigned char*p,size_t n){(void)d;(void)p;(void)n;return 0;}static inline int mbedtls_ecp_point_read_binary(const mbedtls_ecp_group*g,mbedtls_ecp_point*q,const unsigned char*p,size_t n){(void)g;(void)q;(void)p;(void)n;return 0;}
+#endif
